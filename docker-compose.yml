@@ -27,6 +27,11 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__LOGGING__BASE_LOG_FOLDER: /usr/local/airflow/logs
       AIRFLOW__LOGGING__REMOTE_LOGGING: False
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-airflow}
+      POSTGRES_USER: ${POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow}
+      POSTGRES_PORT: ${POSTGRES_PORT_IN:-5432}
     entrypoint:
       - bash
       - -ec
@@ -48,6 +53,16 @@ services:
             --conn-type spark \
             --conn-host local \
             --conn-extra '{"queue": "default", "deploy-mode": "client", "spark-home": "/opt/spark", "spark-binary": "spark-submit", "namespace": "default", "master": "local[*]"}'
+        fi
+
+        if ! airflow connections get postgres_dwh >/dev/null 2>&1; then
+          airflow connections add postgres_dwh \
+            --conn-type postgres \
+            --conn-host "$${POSTGRES_HOST}" \
+            --conn-schema "$${POSTGRES_DB}" \
+            --conn-login "$${POSTGRES_USER}" \
+            --conn-password "$${POSTGRES_PASSWORD}" \
+            --conn-port "$${POSTGRES_PORT}"
         fi
 
         mkdir -p /usr/local/airflow/logs
